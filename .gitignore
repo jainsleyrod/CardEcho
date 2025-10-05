@@ -1,0 +1,62 @@
+# Environments and secrets
+.env
+.env.*
+!.env.example
+.secrets/
+.python-version
+
+# Python cache/compiled files
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Test and type-check caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pytype/
+
+# Coverage
+.coverage
+.coverage.*
+htmlcov/
+
+# Virtual environments (uv/venv/Poetry)
+.venv/
+venv/
+.envrc
+
+# Editors/IDEs
+.vscode/
+.idea/
+
+# Logs and temp
+*.log
+logs/
+tmp/
+.cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Prefect local state
+.prefect/
+
+# Databases (if generated locally)
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.sqlite3-journal
+
+# OS-specific
+Thumbs.db
+Desktop.ini
+.DS_Store
