@@ -8,7 +8,7 @@ import praw
 from dotenv import load_dotenv
 
 
-SUBREDDITS = ["paypal", "CashApp", "venmo", "zelle"]
+SUBREDDITS = ["paypal", "CashApp", "venmo"]
 
 
 def init_reddit() -> praw.Reddit:

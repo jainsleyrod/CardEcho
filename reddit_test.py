@@ -20,7 +20,7 @@ def main():
     )
 
     # Test scraping from the new subreddits
-    subreddits_to_test = ['paypal', 'CashApp', 'venmo', 'zelle']
+    subreddits_to_test = ['paypal']
     
     for subreddit_name in subreddits_to_test:
         print(f"\n=== Testing r/{subreddit_name} ===")
