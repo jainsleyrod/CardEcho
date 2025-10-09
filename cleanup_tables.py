@@ -21,8 +21,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--tables",
         nargs="+",
-        default=["reddit_posts"],
-        help="Table names to truncate (default: reddit_posts). Example: --tables reddit_posts etl_watermark",
+        default=["reddit_posts", "etl_watermark"],
+        help="Table names to truncate (default: reddit_posts, etl_watermark). Example: --tables reddit_posts etl_watermark",
     )
     parser.add_argument(
         "--yes",
@@ -46,5 +46,7 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
 
 

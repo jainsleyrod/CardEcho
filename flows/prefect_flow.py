@@ -7,12 +7,12 @@ from prefect import flow, task
 
 from etl.housekeeping import delete_out_of_window
 from etl.watermark import read_watermark, upsert_watermark
-from etl.extract import init_reddit, iter_new_posts_since
+from etl.extract import init_reddit, iter_new_posts_since, iter_new_posts_for_subreddit, SUBREDDITS
 from etl.transform import to_record
 from etl.load import upsert_posts
 
-SCORE_THRESHOLD = 0
-COMMENTS_THRESHOLD = 0
+SCORE_THRESHOLD = 1
+COMMENTS_THRESHOLD = 1
 
 
 @task
@@ -32,6 +32,13 @@ def extract_task(watermark_created: Optional[datetime]) -> Iterable:  # returns 
 
 
 @task
+def extract_subreddit_task(subreddit_name: str, watermark_created: Optional[datetime]) -> Iterable:
+    """Extract posts for a specific subreddit."""
+    reddit = init_reddit()
+    return list(iter_new_posts_for_subreddit(reddit, subreddit_name, watermark_created))
+
+
+@task
 def transform_task(submissions: Iterable) -> list:
     return [to_record(s) for s in submissions]
 
@@ -40,7 +47,7 @@ def transform_task(submissions: Iterable) -> list:
 def filter_task(records: list, score_threshold: int = SCORE_THRESHOLD, comments_threshold: int = COMMENTS_THRESHOLD) -> list:
     return [
         r for r in records
-        if ((r.get("score") or 0) > score_threshold) and ((r.get("num_comments") or 0) > comments_threshold)
+        if ((r.get("score") or 0) > score_threshold) or ((r.get("num_comments") or 0) > comments_threshold)
     ]
 
 
@@ -57,15 +64,20 @@ def write_watermark_task(source: str, newest_record: Optional[dict]) -> None:
 
 
 @flow(name="reddit_daily_etl")
-def reddit_daily_etl(source: str = "r/CreditCards") -> None:
+def reddit_daily_etl() -> None:
+    """Process each subreddit individually with its own watermark."""
     housekeeping_task()
-    wm = read_watermark_task(source)
-    wm_created = wm[0] if wm else None
-    submissions = extract_task(wm_created)
-    records = transform_task(submissions)
-    filtered = filter_task(records)
-    inserted, newest = load_task(filtered)
-    write_watermark_task(source, newest)
+    
+    # Process each subreddit sequentially (like the original working version)
+    for subreddit_name in SUBREDDITS:
+        source = f"r/{subreddit_name}"
+        wm = read_watermark_task(source)
+        wm_created = wm[0] if wm else None
+        submissions = extract_subreddit_task(subreddit_name, wm_created)
+        records = transform_task(submissions)
+        filtered = filter_task(records)
+        inserted, newest = load_task(filtered)
+        write_watermark_task(source, newest)
 
 
 def run_daily():

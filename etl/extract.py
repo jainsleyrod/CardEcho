@@ -8,7 +8,7 @@ import praw
 from dotenv import load_dotenv
 
 
-SUBREDDIT = "CreditCards"
+SUBREDDITS = ["paypal", "CashApp", "venmo", "zelle"]
 
 
 def init_reddit() -> praw.Reddit:
@@ -36,13 +36,34 @@ def iter_new_posts_since(reddit: praw.Reddit, watermark_created: Optional[dateti
     """
     Iterate newest -> older until we pass the later of (watermark_created) or (now-3 months).
     Always stop at now-2 days upper bound.
+    Scrapes from multiple subreddits: paypal, CashApp, venmo, zelle
     """
     end_bound = get_end_bound()
     start_bound = datetime.now(timezone.utc) - timedelta(days=180)
     if watermark_created and watermark_created > start_bound:
         start_bound = watermark_created
 
-    subreddit = reddit.subreddit(SUBREDDIT)
+    for subreddit_name in SUBREDDITS:
+        subreddit = reddit.subreddit(subreddit_name)
+        for submission in subreddit.new(limit=None):
+            created_dt = datetime.fromtimestamp(submission.created_utc, tz=timezone.utc)
+            if created_dt > end_bound:
+                continue
+            if created_dt < start_bound:
+                break
+            yield submission
+
+
+def iter_new_posts_for_subreddit(reddit: praw.Reddit, subreddit_name: str, watermark_created: Optional[datetime]) -> Iterable[Any]:
+    """
+    Iterate posts for a specific subreddit with its own watermark.
+    """
+    end_bound = get_end_bound()
+    start_bound = datetime.now(timezone.utc) - timedelta(days=180)
+    if watermark_created and watermark_created > start_bound:
+        start_bound = watermark_created
+
+    subreddit = reddit.subreddit(subreddit_name)
     for submission in subreddit.new(limit=None):
         created_dt = datetime.fromtimestamp(submission.created_utc, tz=timezone.utc)
         if created_dt > end_bound:

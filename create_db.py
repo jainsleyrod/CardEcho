@@ -7,19 +7,12 @@ CREATE TABLE IF NOT EXISTS reddit_posts (
     id               TEXT PRIMARY KEY,                -- Reddit base36 post id
     title            TEXT NOT NULL,
     selftext         TEXT,
-    author           TEXT,
-    author_fullname  TEXT,
     subreddit        TEXT NOT NULL,
-    subreddit_id     TEXT,
     permalink        TEXT,
     url              TEXT,
-    is_self          BOOLEAN,
-    is_video         BOOLEAN,
-    over_18          BOOLEAN,
     created_utc      TIMESTAMPTZ NOT NULL,
     score            INTEGER,
     num_comments     INTEGER,
-    upvote_ratio     REAL,
     retrieved_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     raw              JSONB                             -- optional: store full payload for auditing/debug
 );

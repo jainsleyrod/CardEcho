@@ -8,13 +8,11 @@ from .db import get_connection
 
 INSERT_SQL = """
 INSERT INTO reddit_posts (
-    id, title, selftext, author, author_fullname, subreddit, subreddit_id,
-    permalink, url, is_self, is_video, over_18, created_utc, score,
-    num_comments, upvote_ratio, raw
+    id, title, selftext, subreddit, permalink, url, created_utc, score,
+    num_comments, raw
 ) VALUES (
-    %(id)s, %(title)s, %(selftext)s, %(author)s, %(author_fullname)s, %(subreddit)s, %(subreddit_id)s,
-    %(permalink)s, %(url)s, %(is_self)s, %(is_video)s, %(over_18)s, %(created_utc)s, %(score)s,
-    %(num_comments)s, %(upvote_ratio)s, %(raw)s
+    %(id)s, %(title)s, %(selftext)s, %(subreddit)s, %(permalink)s, %(url)s, 
+    %(created_utc)s, %(score)s, %(num_comments)s, %(raw)s
 )
 ON CONFLICT (id) DO NOTHING
 """

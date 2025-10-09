@@ -19,14 +19,20 @@ def main():
         read_only=True
     )
 
-    subreddit = reddit.subreddit('CreditCards')
-    for post in subreddit.new(limit=1):
-        try:
-            keys = sorted(vars(post).keys())
-        except Exception:
-            keys = []
-        print(", ".join(keys))
-        break
+    # Test scraping from the new subreddits
+    subreddits_to_test = ['paypal', 'CashApp', 'venmo', 'zelle']
+    
+    for subreddit_name in subreddits_to_test:
+        print(f"\n=== Testing r/{subreddit_name} ===")
+        subreddit = reddit.subreddit(subreddit_name)
+        for post in subreddit.new(limit=1):
+            try:
+                keys = sorted(vars(post).keys())
+            except Exception:
+                keys = []
+            print(f"Available fields: {', '.join(keys)}")
+            print(f"Sample post title: {post.title[:100]}...")
+            break
 
 
 if __name__ == "__main__":
