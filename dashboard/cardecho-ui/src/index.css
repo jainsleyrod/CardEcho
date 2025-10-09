@@ -6,4 +6,13 @@ html, body, #root {
   height: 100%;
 }
 
+/* Global font scaling for readability */
+html {
+  font-size: 18px; /* up from default 16px */
+}
+
+@media (min-width: 1536px) {
+  html { font-size: 19px; }
+}
+
 
