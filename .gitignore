@@ -17,6 +17,13 @@ build/
 dist/
 *.egg-info/
 
+# Node projects
+node_modules/
+**/node_modules/
+dashboard/cardecho-ui/node_modules/
+dashboard/cardecho-ui/.vite/
+dashboard/cardecho-ui/dist/
+
 # Test and type-check caches
 .pytest_cache/
 .mypy_cache/
