@@ -26,5 +26,3 @@ def delete_out_of_window() -> int:
     finally:
         conn.close()
 
-
-# need to add more logic later to delete sentiment data linked to deleted posts
