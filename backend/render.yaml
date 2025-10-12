@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: cardecho-api
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python start.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: REDDIT_CLIENT_ID
+        sync: false
+      - key: REDDIT_CLIENT_SECRET
+        sync: false
+      - key: REDDIT_USER_AGENT
+        value: CardEcho ETL/0.1
+      - key: SUPABASE_DB_URL
+        sync: false
