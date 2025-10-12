@@ -12,8 +12,8 @@ Reddit analysis platform that:
 - Identifies trending issues and top complaint categories
 
 ## Links
-- Deployed backend: [Health Check]()
-- Deployed frontend: [Open UI]()
+- Deployed backend: [Health Check](https://paysentinel.onrender.com)
+- Deployed frontend: [Open UI](https://591662b6.paysentinel.pages.dev/)
 - Demo video: [Demo]()
 
 ## Tech Stack
