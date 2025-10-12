@@ -1,18 +1,116 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, LineChart, Line } from 'recharts';
-import { TrendingDown, AlertCircle, HelpCircle, FileText, Lightbulb, ExternalLink, X } from 'lucide-react';
+import { TrendingDown, AlertCircle, HelpCircle, ExternalLink, X } from 'lucide-react';
 
 const PaymentDashboard = () => {
   const [activeTab, setActiveTab] = useState('overview');
-  const [showFAQGuide, setShowFAQGuide] = useState(false);
-  const [showSolutions, setShowSolutions] = useState(false);
-  const [selectedPlatform, setSelectedPlatform] = useState('');
   const [overviewChartType, setOverviewChartType] = useState('posts'); // 'posts' or 'sentiment'
   const [platformChartType, setPlatformChartType] = useState('sentiment'); // 'posts' or 'sentiment'
   const [selectedCategory, setSelectedCategory] = useState(null);
-  const timeframe = '16 Sep 2025 - 16 Mar 2026';
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  
+  // Data states
+  const [overviewData, setOverviewData] = useState(null);
+  const [platformDataState, setPlatformDataState] = useState({});
+  const [samplePosts, setSamplePosts] = useState({});
+  
+  const [timeframe, setTimeframe] = useState('Loading...');
+  const API_BASE = 'http://localhost:8000/api';
 
-  // Mock data
+  // API fetch functions
+  const fetchOverviewData = async () => {
+    try {
+      const response = await fetch(`${API_BASE}/overview`);
+      if (!response.ok) throw new Error(`Failed to fetch overview data: ${response.status} ${response.statusText}`);
+      return await response.json();
+    } catch (error) {
+      console.error('Error fetching overview data:', error);
+      throw error;
+    }
+  };
+
+  const fetchPlatformData = async (platform) => {
+    try {
+      const response = await fetch(`${API_BASE}/platform/${platform}`);
+      if (!response.ok) throw new Error(`Failed to fetch ${platform} data`);
+      return await response.json();
+    } catch (error) {
+      console.error(`Error fetching ${platform} data:`, error);
+      throw error;
+    }
+  };
+
+  const fetchSamplePosts = async (platform, category) => {
+    try {
+      console.log(`Trying to fetch: ${platform} - "${category}"`);
+      const url = `${API_BASE}/sample-posts/${platform}/${encodeURIComponent(category)}`;
+      console.log(`URL: ${url}`);
+      const response = await fetch(url);
+      console.log(`Response status: ${response.status}`);
+      if (!response.ok) throw new Error(`Failed to fetch sample posts for ${platform}/${category}`);
+      const data = await response.json();
+      console.log(`Got data:`, data);
+      return data;
+    } catch (error) {
+      console.error(`Error fetching sample posts:`, error);
+      throw error;
+    }
+  };
+
+  const fetchTimeframe = async () => {
+    try {
+      const response = await fetch(`${API_BASE}/timeframe`);
+      if (!response.ok) throw new Error('Failed to fetch timeframe');
+      const data = await response.json();
+      return data.timeframe;
+    } catch (error) {
+      console.error('Error fetching timeframe:', error);
+      return 'Timeframe unavailable';
+    }
+  };
+
+  // Load initial data
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        // Fetch overview data
+        const overview = await fetchOverviewData();
+        setOverviewData(overview);
+        
+        // Fetch platform data for all platforms
+        const platforms = ['paypal', 'cashapp', 'venmo'];
+        const platformPromises = platforms.map(async (platform) => {
+          const data = await fetchPlatformData(platform);
+          return [platform, data];
+        });
+        
+        const platformResults = await Promise.all(platformPromises);
+        const platformDataMap = {};
+        platformResults.forEach(([platform, data]) => {
+          platformDataMap[platform] = data;
+        });
+        setPlatformDataState(platformDataMap);
+        
+        // Fetch timeframe
+        const timeframeData = await fetchTimeframe();
+        setTimeframe(timeframeData);
+        
+      } catch (error) {
+        console.error('Error loading dashboard data:', error);
+        setError(error.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+  }, []);
+
+  // Mock data (fallback)
   const overviewMetrics = {
     paypal: { sentiment: -0.68, posts: 2847, color: '#0070BA' },
     cashapp: { sentiment: -0.72, posts: 3124, color: '#00D632' },
@@ -180,8 +278,28 @@ const PaymentDashboard = () => {
   );
 
   const CategoryModal = ({ category, platform, type, onClose }) => {
-    const posts = platformData[platform].samplePosts[category] || [];
+    const [posts, setPosts] = useState([]);
+    const [loadingPosts, setLoadingPosts] = useState(true);
     const categoryType = type === 'question' ? 'Questions' : 'Complaints';
+
+    useEffect(() => {
+      const loadSamplePosts = async () => {
+        try {
+          setLoadingPosts(true);
+          const data = await fetchSamplePosts(platform, category);
+          setPosts(data.posts || []);
+        } catch (error) {
+          console.error('Error loading sample posts:', error);
+          setPosts([]);
+        } finally {
+          setLoadingPosts(false);
+        }
+      };
+
+      if (category && platform) {
+        loadSamplePosts();
+      }
+    }, [category, platform]);
     
     return (
       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -196,7 +314,9 @@ const PaymentDashboard = () => {
           </div>
           <div className="p-6 overflow-y-auto max-h-[60vh]">
             <div className="space-y-3">
-              {posts.length > 0 ? posts.map((post, idx) => (
+              {loadingPosts ? (
+                <p className="text-gray-500 text-center py-8">Loading sample posts...</p>
+              ) : posts.length > 0 ? posts.map((post, idx) => (
                 <div key={idx} className="p-4 bg-gray-50 rounded border-l-4 border-blue-500 hover:bg-gray-100 transition-colors">
                   <a href={post.url} target="_blank" rel="noopener noreferrer" className="flex items-start justify-between gap-3">
                     <div className="flex-1">
@@ -208,6 +328,9 @@ const PaymentDashboard = () => {
                           'bg-yellow-100 text-yellow-700'
                         }`}>
                           Sentiment: {post.sentiment}
+                        </span>
+                        <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded">
+                          Score: {post.score}
                         </span>
                       </div>
                     </div>
@@ -224,11 +347,24 @@ const PaymentDashboard = () => {
     );
   };
 
-  const renderOverview = () => (
+  const renderOverview = () => {
+    if (loading) {
+      return <div className="text-center py-8">Loading dashboard data...</div>;
+    }
+    
+    if (error) {
+      return <div className="text-center py-8 text-red-600">Error loading data: {error}</div>;
+    }
+    
+    if (!overviewData) {
+      return <div className="text-center py-8">No data available</div>;
+    }
+
+    return (
     <div className="space-y-3">
       {/* Hero Metrics */}
       <div className="grid grid-cols-3 gap-3">
-        {Object.entries(overviewMetrics).map(([platform, data]) => (
+        {Object.entries(overviewData.overviewMetrics || overviewMetrics).map(([platform, data]) => (
           <div key={platform} className="bg-white p-4 rounded-lg shadow-md border-l-4" style={{ borderLeftColor: data.color }}>
             <h3 className="text-base font-semibold capitalize mb-1">{platform}</h3>
             <div className="space-y-2">
@@ -256,7 +392,7 @@ const PaymentDashboard = () => {
           </div>
           <ResponsiveContainer width="100%" height={220}>
             {overviewChartType === 'posts' ? (
-              <LineChart data={monthlyData}>
+              <LineChart data={overviewData.monthlyData || monthlyData}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="month" />
                 <YAxis label={{ value: 'Number of Posts', angle: -90, position: 'insideLeft' }} />
@@ -266,7 +402,7 @@ const PaymentDashboard = () => {
                 <Line type="monotone" dataKey="venmo" stroke="#F59E0B" strokeWidth={2} name="Venmo" />
               </LineChart>
             ) : (
-              <LineChart data={monthlyData}>
+              <LineChart data={overviewData.monthlyData || monthlyData}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="month" />
                 <YAxis domain={[-1, 0]} label={{ value: 'Sentiment Score', angle: -90, position: 'insideLeft' }} />
@@ -284,7 +420,7 @@ const PaymentDashboard = () => {
         <div className="bg-white p-4 rounded-lg shadow-md">
           <h3 className="text-base font-semibold mb-2">Question Intensity by Category</h3>
           <ResponsiveContainer width="100%" height={200}>
-            <RadarChart data={questionIntensity}>
+            <RadarChart data={overviewData.questionIntensity || questionIntensity}>
               <PolarGrid />
               <PolarAngleAxis dataKey="category" />
               <PolarRadiusAxis angle={90} domain={[0, 100]} />
@@ -299,7 +435,7 @@ const PaymentDashboard = () => {
         <div className="bg-white p-4 rounded-lg shadow-md">
           <h3 className="text-base font-semibold mb-2">Complaint Intensity by Category</h3>
           <ResponsiveContainer width="100%" height={200}>
-            <RadarChart data={complaintIntensity}>
+            <RadarChart data={overviewData.complaintIntensity || complaintIntensity}>
               <PolarGrid />
               <PolarAngleAxis dataKey="category" />
               <PolarRadiusAxis angle={90} domain={[0, 100]} />
@@ -312,107 +448,26 @@ const PaymentDashboard = () => {
         </div>
       </div>
     </div>
-  );
+    );
+  };
 
   const renderPlatformTab = (platform) => {
-    const data = platformData[platform];
+    if (loading) {
+      return <div className="text-center py-8">Loading platform data...</div>;
+    }
+    
+    if (error) {
+      return <div className="text-center py-8 text-red-600">Error loading data: {error}</div>;
+    }
+    
+    const data = platformDataState[platform];
+    if (!data) {
+      return <div className="text-center py-8">No data available for {platform}</div>;
+    }
+    
     const platformName = platform.charAt(0).toUpperCase() + platform.slice(1);
-    const platformColor = overviewMetrics[platform].color;
+    const platformColor = overviewData?.overviewMetrics?.[platform]?.color || overviewMetrics[platform]?.color || '#666666';
 
-    if (showFAQGuide) {
-      return (
-        <div className="bg-white p-8 rounded-lg shadow-md">
-          <button 
-            onClick={() => setShowFAQGuide(false)}
-            className="mb-4 text-blue-600 hover:text-blue-800 flex items-center gap-2"
-          >
-            ← Back to Dashboard
-          </button>
-          <h2 className="text-2xl font-bold mb-6" style={{ color: platformColor }}>
-            {platformName} User Guide - Frequently Asked Questions
-          </h2>
-          <div className="prose max-w-none space-y-6">
-            {data.questions.slice(0, 5).map((q, idx) => (
-              <div key={idx} className="border-l-4 pl-4 py-2" style={{ borderLeftColor: platformColor }}>
-                <h3 className="font-semibold text-lg mb-2">Q: {q.question}</h3>
-                <p className="text-gray-700">
-                  <strong>A:</strong> [AI-Generated answer would appear here based on analyzing the actual post content 
-                  and common responses from the community. This would provide clear, step-by-step guidance 
-                  addressing this frequently asked question.]
-                </p>
-                <p className="text-sm text-gray-500 mt-2">Asked {q.count} times across analyzed posts</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-8 p-4 bg-gray-50 rounded">
-            <p className="text-sm text-gray-600">
-              <strong>Note:</strong> This FAQ guide is generated from {data.totalQuestions.toLocaleString()} 
-              user questions. Answers are synthesized from community discussions and should be verified with official documentation.
-            </p>
-          </div>
-        </div>
-      );
-    }
-
-    if (showSolutions) {
-      return (
-        <div className="bg-white p-8 rounded-lg shadow-md">
-          <button 
-            onClick={() => setShowSolutions(false)}
-            className="mb-4 text-blue-600 hover:text-blue-800 flex items-center gap-2"
-          >
-            ← Back to Dashboard
-          </button>
-          <h2 className="text-2xl font-bold mb-6" style={{ color: platformColor }}>
-            {platformName} - AI Solution Recommendations
-          </h2>
-          <div className="space-y-6">
-            {data.complaints.slice(0, 4).map((c, idx) => (
-              <div key={idx} className="border rounded-lg p-6 bg-gray-50">
-                <div className="flex items-start justify-between mb-3">
-                  <h3 className="font-semibold text-lg">{c.complaint}</h3>
-                  <span className={`px-3 py-1 rounded text-sm font-medium ${
-                    c.severity === 'Critical' ? 'bg-red-100 text-red-700' :
-                    c.severity === 'High' ? 'bg-orange-100 text-orange-700' :
-                    'bg-yellow-100 text-yellow-700'
-                  }`}>
-                    {c.severity}
-                  </span>
-                </div>
-                <p className="text-sm text-gray-600 mb-4">Frequency: {c.count} mentions</p>
-                
-                <div className="space-y-3 text-sm">
-                  <div>
-                    <h4 className="font-semibold text-gray-700 mb-1">Root Cause Analysis:</h4>
-                    <p className="text-gray-600">[AI analysis of why this issue occurs based on user posts - e.g., automated fraud detection systems, lack of appeal process, unclear communication]</p>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-gray-700 mb-1">Recommended Solutions:</h4>
-                    <ul className="text-gray-600 list-disc list-inside space-y-1">
-                      <li>Improve communication and transparency around account actions</li>
-                      <li>Implement clearer appeal process with human review</li>
-                      <li>Provide real-time notifications before restrictions</li>
-                    </ul>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-gray-700 mb-1">User Workarounds (from posts):</h4>
-                    <p className="text-gray-600">[Common solutions users have found - e.g., contacting BBB, filing CFPB complaints, using alternative platforms]</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-8 bg-blue-50 p-6 rounded-lg border border-blue-200">
-            <h3 className="font-semibold mb-3">Priority Recommendation</h3>
-            <p className="text-sm">
-              Based on frequency and severity analysis, <strong>{platformName}</strong> should prioritize addressing 
-              "{data.complaints[0].complaint}" ({data.complaints[0].count} mentions, {data.complaints[0].severity} severity) 
-              as this has the highest impact on user sentiment.
-            </p>
-          </div>
-        </div>
-      );
-    }
 
     const totalPosts = data.totalQuestions + data.totalComplaints;
     return (
@@ -421,7 +476,7 @@ const PaymentDashboard = () => {
         <div className="grid grid-cols-4 gap-4">
           <div className="bg-white p-6 rounded-lg shadow-md">
             <h3 className="text-sm text-gray-600 mb-1">Sentiment Score</h3>
-            <p className="text-3xl font-bold text-red-600">{overviewMetrics[platform].sentiment}</p>
+            <p className="text-3xl font-bold text-red-600">{data.avgSentiment}</p>
           </div>
           <div className="bg-white p-6 rounded-lg shadow-md">
             <h3 className="text-sm text-gray-600 mb-1">Total Posts</h3>
@@ -429,11 +484,11 @@ const PaymentDashboard = () => {
           </div>
           <div className="bg-white p-6 rounded-lg shadow-md">
             <h3 className="text-sm text-gray-600 mb-1">Questions</h3>
-            <p className="text-3xl font-bold text-blue-600">{data.totalQuestions.toLocaleString()}</p>
+            <p className="text-3xl font-bold text-blue-600">{data.totalQuestions?.toLocaleString() || 0}</p>
           </div>
           <div className="bg-white p-6 rounded-lg shadow-md">
             <h3 className="text-sm text-gray-600 mb-1">Complaints</h3>
-            <p className="text-3xl font-bold text-red-600">{data.totalComplaints.toLocaleString()}</p>
+            <p className="text-3xl font-bold text-red-600">{data.totalComplaints?.toLocaleString() || 0}</p>
           </div>
         </div>
 
@@ -478,32 +533,21 @@ const PaymentDashboard = () => {
                 <HelpCircle className="w-5 h-5" style={{ color: platformColor }} />
                 Top 5 Questions
               </h3>
-              <button 
-                onClick={() => {
-                  setShowFAQGuide(true);
-                  setSelectedPlatform(platform);
-                }}
-                className="px-3 py-1 rounded text-white text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-1"
-                style={{ backgroundColor: platformColor }}
-              >
-                <FileText className="w-4 h-4" />
-                FAQ Guide
-              </button>
             </div>
             <div className="space-y-2">
               {data.questions.map((q) => (
                 <div 
                   key={q.rank} 
                   className="p-3 bg-gray-50 rounded hover:bg-blue-50 cursor-pointer transition-colors"
-                  onClick={() => setSelectedCategory({ category: q.category, platform, type: 'question' })}
+                  onClick={() => setSelectedCategory({ category: q.header, platform, type: 'question' })}
                 >
                   <div className="flex items-start gap-3">
                     <span className="text-lg font-bold text-gray-400">#{q.rank}</span>
                     <div className="flex-1">
-                      <p className="text-sm mb-1">{q.question}</p>
+                      <h4 className="font-semibold text-sm mb-1">{q.header}</h4>
+                      <p className="text-xs text-gray-600 mb-2">{q.subtext}</p>
                       <div className="flex items-center justify-between">
-                        <span className="text-xs text-gray-500">{q.category}</span>
-                        <span className="text-xs font-semibold text-blue-600">{q.count} asks</span>
+                        <span className="text-xs font-semibold text-blue-600">{q.count}</span>
                       </div>
                     </div>
                   </div>
@@ -519,39 +563,20 @@ const PaymentDashboard = () => {
                 <AlertCircle className="w-5 h-5 text-red-600" />
                 Top 5 Complaints
               </h3>
-              <button 
-                onClick={() => {
-                  setShowSolutions(true);
-                  setSelectedPlatform(platform);
-                }}
-                className="px-3 py-1 bg-red-600 text-white rounded text-sm font-medium hover:bg-red-700 transition-colors flex items-center gap-1"
-              >
-                <Lightbulb className="w-4 h-4" />
-                Solutions
-              </button>
             </div>
             <div className="space-y-2">
               {data.complaints.map((c) => (
                 <div 
                   key={c.rank} 
                   className="p-3 bg-red-50 rounded hover:bg-red-100 cursor-pointer transition-colors border-l-4 border-red-400"
-                  onClick={() => setSelectedCategory({ category: c.category, platform, type: 'complaint' })}
+                  onClick={() => setSelectedCategory({ category: c.header, platform, type: 'complaint' })}
                 >
                   <div className="flex items-start gap-3">
                     <span className="text-lg font-bold text-gray-400">#{c.rank}</span>
                     <div className="flex-1">
-                      <p className="text-sm mb-1">{c.complaint}</p>
+                      <h4 className="font-semibold text-sm mb-1">{c.header}</h4>
+                      <p className="text-xs text-gray-600 mb-2">{c.subtext}</p>
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-gray-500">{c.category}</span>
-                          <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-                            c.severity === 'Critical' ? 'bg-red-200 text-red-800' :
-                            c.severity === 'High' ? 'bg-orange-200 text-orange-800' :
-                            'bg-yellow-200 text-yellow-800'
-                          }`}>
-                            {c.severity}
-                          </span>
-                        </div>
                         <span className="text-xs font-semibold text-red-700">{c.count}</span>
                       </div>
                     </div>
@@ -586,11 +611,7 @@ const PaymentDashboard = () => {
         <div className="w-full px-4">
           <div className="flex gap-1">
             <button
-              onClick={() => {
-                setActiveTab('overview');
-                setShowFAQGuide(false);
-                setShowSolutions(false);
-              }}
+              onClick={() => setActiveTab('overview')}
               className={`px-4 py-2 font-medium transition-colors ${
                 activeTab === 'overview'
                   ? 'border-b-2 border-blue-600 text-blue-600'
@@ -600,11 +621,7 @@ const PaymentDashboard = () => {
               Competitor Analysis
             </button>
             <button
-              onClick={() => {
-                setActiveTab('paypal');
-                setShowFAQGuide(false);
-                setShowSolutions(false);
-              }}
+              onClick={() => setActiveTab('paypal')}
               className={`px-4 py-2 font-medium transition-colors ${
                 activeTab === 'paypal'
                   ? 'border-b-2 border-blue-600 text-blue-600'
@@ -614,11 +631,7 @@ const PaymentDashboard = () => {
               PayPal
             </button>
             <button
-              onClick={() => {
-                setActiveTab('cashapp');
-                setShowFAQGuide(false);
-                setShowSolutions(false);
-              }}
+              onClick={() => setActiveTab('cashapp')}
               className={`px-4 py-2 font-medium transition-colors ${
                 activeTab === 'cashapp'
                   ? 'border-b-2 border-blue-600 text-blue-600'
@@ -628,11 +641,7 @@ const PaymentDashboard = () => {
               CashApp
             </button>
             <button
-              onClick={() => {
-                setActiveTab('venmo');
-                setShowFAQGuide(false);
-                setShowSolutions(false);
-              }}
+              onClick={() => setActiveTab('venmo')}
               className={`px-4 py-2 font-medium transition-colors ${
                 activeTab === 'venmo'
                   ? 'border-b-2 border-blue-600 text-blue-600'
