@@ -44,7 +44,7 @@ const PaymentDashboard = () => {
   const fetchSamplePosts = async (platform, category) => {
     try {
       console.log(`Trying to fetch: ${platform} - "${category}"`);
-      const url = `${API_BASE}/sample-posts/${platform}/${encodeURIComponent(category)}`;
+      const url = `${API_BASE}/sample-posts/${platform}?category=${encodeURIComponent(category)}`;
       console.log(`URL: ${url}`);
       const response = await fetch(url);
       console.log(`Response status: ${response.status}`);

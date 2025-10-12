@@ -294,7 +294,7 @@ async def get_platform_data(platform: str):
         print(f"Error in platform endpoint: {e}")
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
-@app.get("/api/sample-posts/{platform}/{category}")
+@app.get("/api/sample-posts/{platform}")
 async def get_sample_posts(platform: str, category: str):
     """Get sample posts for a specific platform and category"""
     if platform not in ['paypal', 'cashapp', 'venmo']:
@@ -356,99 +356,6 @@ async def get_sample_posts(platform: str, category: str):
         print(f"Error in sample posts endpoint: {e}")
         return {"posts": []}
 
-# Individual endpoints for common categories (no forward slashes)
-@app.get("/api/sample-posts/{platform}/account-access")
-async def get_account_access_posts(platform: str):
-    """Get sample posts for Account Access category"""
-    return await get_sample_posts(platform, "Account Access")
-
-@app.get("/api/sample-posts/{platform}/money-holds")
-async def get_money_holds_posts(platform: str):
-    """Get sample posts for Money Holds category"""
-    return await get_sample_posts(platform, "Money Holds")
-
-@app.get("/api/sample-posts/{platform}/customer-support")
-async def get_customer_support_posts(platform: str):
-    """Get sample posts for Customer Support category"""
-    return await get_sample_posts(platform, "Customer Support")
-
-@app.get("/api/sample-posts/{platform}/verification")
-async def get_verification_posts(platform: str):
-    """Get sample posts for Verification category"""
-    return await get_sample_posts(platform, "Verification")
-
-@app.get("/api/sample-posts/{platform}/transfer-times")
-async def get_transfer_times_posts(platform: str):
-    """Get sample posts for Transfer Times category"""
-    return await get_sample_posts(platform, "Transfer Times")
-
-@app.get("/api/sample-posts/{platform}/fees-charges")
-async def get_fees_charges_posts(platform: str):
-    """Get sample posts for Fees & Charges category"""
-    return await get_sample_posts(platform, "Fees & Charges")
-
-@app.get("/api/sample-posts/{platform}/account-issues")
-async def get_account_issues_posts(platform: str):
-    """Get sample posts for Account Issues category"""
-    return await get_sample_posts(platform, "Account Issues")
-
-@app.get("/api/sample-posts/{platform}/transaction-problems")
-async def get_transaction_problems_posts(platform: str):
-    """Get sample posts for Transaction Problems category"""
-    return await get_sample_posts(platform, "Transaction Problems")
-
-@app.get("/api/sample-posts/{platform}/customer-service")
-async def get_customer_service_posts(platform: str):
-    """Get sample posts for Customer Service category"""
-    return await get_sample_posts(platform, "Customer Service")
-
-@app.get("/api/sample-posts/{platform}/security-fraud")
-async def get_security_fraud_posts(platform: str):
-    """Get sample posts for Security/Fraud category"""
-    return await get_sample_posts(platform, "Security/Fraud")
-
-@app.get("/api/sample-posts/{platform}/fees")
-async def get_fees_posts(platform: str):
-    """Get sample posts for Fees category"""
-    return await get_sample_posts(platform, "Fees")
-
-@app.get("/api/sample-posts/{platform}/transaction-issues")
-async def get_transaction_issues_posts(platform: str):
-    """Get sample posts for Transaction Issues category"""
-    return await get_sample_posts(platform, "Transaction Issues")
-
-@app.get("/api/debug/categories/{platform}")
-async def debug_categories(platform: str):
-    """Debug endpoint to see what categories actually exist in the database"""
-    if platform not in ['paypal', 'cashapp', 'venmo']:
-        raise HTTPException(status_code=400, detail="Invalid platform")
-    
-    try:
-        with get_db() as conn, conn.cursor() as cur:
-            # Get all categories for this platform
-            cur.execute("""
-                SELECT DISTINCT e.subtype_name, COUNT(*) as count
-                FROM reddit_posts p
-                JOIN post_enriched e ON e.post_id = p.id
-                WHERE LOWER(p.subreddit) = %s AND e.subtype_name IS NOT NULL
-                GROUP BY e.subtype_name
-                ORDER BY count DESC
-            """, (platform,))
-            
-            categories = []
-            for subtype, count in cur.fetchall():
-                categories.append({
-                    "name": subtype,
-                    "count": count
-                })
-            
-            return {
-                "platform": platform,
-                "categories": categories
-            }
-    except Exception as e:
-        print(f"Error in debug categories endpoint: {e}")
-        return {"error": str(e)}
 
 if __name__ == "__main__":
     import uvicorn
