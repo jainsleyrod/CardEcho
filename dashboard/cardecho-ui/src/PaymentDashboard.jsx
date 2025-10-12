@@ -484,7 +484,7 @@ const PaymentDashboard = () => {
           </div>
           <div className="bg-white p-6 rounded-lg shadow-md">
             <h3 className="text-sm text-gray-600 mb-1">Questions</h3>
-            <p className="text-3xl font-bold text-blue-600">{data.totalQuestions?.toLocaleString() || 0}</p>
+            <p className="text-3xl font-bold" style={{ color: platformColor }}>{data.totalQuestions?.toLocaleString() || 0}</p>
           </div>
           <div className="bg-white p-6 rounded-lg shadow-md">
             <h3 className="text-sm text-gray-600 mb-1">Complaints</h3>
@@ -545,9 +545,8 @@ const PaymentDashboard = () => {
                     <span className="text-lg font-bold text-gray-400">#{q.rank}</span>
                     <div className="flex-1">
                       <h4 className="font-semibold text-sm mb-1">{q.header}</h4>
-                      <p className="text-xs text-gray-600 mb-2">{q.subtext}</p>
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-blue-600">{q.count}</span>
+                        <span className="text-2xl font-bold text-black">{q.count}</span>
                       </div>
                     </div>
                   </div>
@@ -575,9 +574,8 @@ const PaymentDashboard = () => {
                     <span className="text-lg font-bold text-gray-400">#{c.rank}</span>
                     <div className="flex-1">
                       <h4 className="font-semibold text-sm mb-1">{c.header}</h4>
-                      <p className="text-xs text-gray-600 mb-2">{c.subtext}</p>
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-red-700">{c.count}</span>
+                        <span className="text-2xl font-bold text-black">{c.count}</span>
                       </div>
                     </div>
                   </div>
@@ -621,6 +619,16 @@ const PaymentDashboard = () => {
               Competitor Analysis
             </button>
             <button
+              onClick={() => setActiveTab('cashapp')}
+              className={`px-4 py-2 font-medium transition-colors ${
+                activeTab === 'cashapp'
+                  ? 'border-b-2 border-green-500 text-green-600'
+                  : 'text-gray-600 hover:text-gray-800'
+              }`}
+            >
+              CashApp
+            </button>
+            <button
               onClick={() => setActiveTab('paypal')}
               className={`px-4 py-2 font-medium transition-colors ${
                 activeTab === 'paypal'
@@ -631,20 +639,10 @@ const PaymentDashboard = () => {
               PayPal
             </button>
             <button
-              onClick={() => setActiveTab('cashapp')}
-              className={`px-4 py-2 font-medium transition-colors ${
-                activeTab === 'cashapp'
-                  ? 'border-b-2 border-blue-600 text-blue-600'
-                  : 'text-gray-600 hover:text-gray-800'
-              }`}
-            >
-              CashApp
-            </button>
-            <button
               onClick={() => setActiveTab('venmo')}
               className={`px-4 py-2 font-medium transition-colors ${
                 activeTab === 'venmo'
-                  ? 'border-b-2 border-blue-600 text-blue-600'
+                  ? 'border-b-2 border-orange-500 text-orange-600'
                   : 'text-gray-600 hover:text-gray-800'
               }`}
             >
@@ -657,8 +655,8 @@ const PaymentDashboard = () => {
       {/* Main Content */}
       <div className="w-full px-4 py-4">
         {activeTab === 'overview' && renderOverview()}
-        {activeTab === 'paypal' && renderPlatformTab('paypal')}
         {activeTab === 'cashapp' && renderPlatformTab('cashapp')}
+        {activeTab === 'paypal' && renderPlatformTab('paypal')}
         {activeTab === 'venmo' && renderPlatformTab('venmo')}
       </div>
 
