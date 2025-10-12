@@ -1,12 +1,12 @@
 # PaySentinel
 
 ## Problem
-Financial services teams lack visibility into customer issues and sentiment across payment platforms (PayPal, CashApp, Venmo). Manual monitoring of social media is time-consuming and makes it difficult to identify emerging trends and systemic problems. While traditional news sources provide high-level coverage, Reddit communities contain invaluable first-hand user experiences, real pain points and unfiltered opinions that offer deeper insights into actual customer challenges and emerging issues.
+Payment platforms and other fintech companies today face a key challenge: understanding what users are truly struggling with. While formal feedback channels exist, the most honest and detailed pain points often appear on Reddit, where users share real experiences, frustrations and questions. However, this data is unstructured and scattered across multiple subreddits such as r/PayPal, r/CashApp, and r/Venmo, making it difficult for teams to extract meaningful insights.
 
 ## Solution Features
 Reddit analysis platform that:
-- Extracts and analyzes posts from payment service subreddits
-- Classifies posts as questions or complaints with detailed subcategories 
+- Extracts and analyzes posts from payment service subreddits using ETL pipeline
+- Classifies posts as questions or complaints with detailed subcategories
 - Performs sentiment analysis to track customer satisfaction
 - Provides interactive dashboard comparing platforms
 - Identifies trending issues and top complaint categories
