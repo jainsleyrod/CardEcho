@@ -109,7 +109,7 @@ def main(limit=None):
             print(f"Processed {total}/{len(posts)} posts so far...")
 
         conn.commit()
-    print(f"✅ Classified and embedded {total} post(s).")
+    print(f"Classified and embedded {total} post(s).")
 
 if __name__ == "__main__":
     main()
