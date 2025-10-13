@@ -14,7 +14,7 @@ PaySentinel platform that:
 ## Links
 - Deployed backend: [Health Check](https://paysentinel.onrender.com)
 - Deployed frontend: [Open UI](https://591662b6.paysentinel.pages.dev/)
-- Demo video: [Demo]()
+- Demo video: [Demo](https://youtu.be/A5hNc38TlZ4)
 
 ## Tech Stack
 - ETL Pipeline: Python, PRAW (Reddit API), Prefect
